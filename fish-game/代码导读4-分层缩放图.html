@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>大鱼吃小鱼 · 分层缩放图</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#131a23; --panel2:#0f151d; --line:#232c38;
+    --text:#e6edf3; --muted:#8b98a8; --dim:#5d6b7c;
+    --amber:#ef9f27; --amber-soft:rgba(239,159,39,.13);
+    --teal:#5dcaa5; --red:#f09595; --blue:#85b7eb;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+       padding:28px 22px 40px}
+  .wrap{max-width:1240px;margin:0 auto}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.2px}
+  h1 em{color:var(--amber);font-style:normal}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .track{display:flex;gap:6px;align-items:center;padding-bottom:4px}
+  .track i{display:block;width:34px;height:3px;border-radius:2px;background:#222b36;transition:.25s}
+  .track i.on{background:var(--amber)}
+  .track span{color:var(--dim);font-size:12px;margin-left:8px}
+
+  nav{display:flex;gap:8px;margin:22px 0 14px;flex-wrap:wrap}
+  nav button{
+    font:inherit;font-size:12.5px;color:var(--muted);background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;cursor:pointer;transition:.18s;
+  }
+  nav button:hover{color:var(--text);border-color:#37424f}
+  nav button.on{color:#2a1c05;background:var(--amber);border-color:var(--amber);font-weight:600}
+  nav button b{font-family:var(--mono);font-size:11px;opacity:.75;margin-right:5px}
+
+  .grid{display:grid;grid-template-columns:1fr 1.02fr;gap:16px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .card > .hd{display:flex;justify-content:space-between;align-items:baseline;
+              padding:13px 16px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .card > .hd b{font-size:13px;font-weight:600}
+  .card > .hd span{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+
+  .stage{padding:18px 16px 16px;min-height:276px;display:flex;flex-direction:column;justify-content:space-between}
+  .zin{animation:zin .3s cubic-bezier(.2,.7,.3,1)}
+  @keyframes zin{from{opacity:0;transform:scale(.965)}to{opacity:1;transform:none}}
+
+  .row{display:flex;gap:9px;margin-bottom:10px}
+  .row:last-child{margin-bottom:0}
+  .chip{flex:1;text-align:center;border:1px solid var(--line);border-radius:9px;
+        background:#101720;padding:10px 6px;font-size:12.5px;line-height:1.35}
+  .chip span{display:block;font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px}
+  .chip.hot{border:1px dashed var(--amber);background:var(--amber-soft);cursor:pointer}
+  .chip.hot:hover{background:rgba(239,159,39,.2)}
+  .chip.sm{flex:none;padding:8px 11px;font-size:12px}
+  .chip.yes{border-color:#3c6b58;background:rgba(93,202,165,.09);color:#a9e5cf}
+  .chip.no{border-color:#5b3a3a;background:rgba(240,149,149,.09);color:#f0b9b9}
+  .arrow{display:flex;align-items:center;color:var(--dim);font-size:13px}
+
+  .col{flex:1;border:1px solid var(--line);border-radius:10px;background:#101720;padding:9px 11px 11px}
+  .colhead{font-family:var(--mono);font-size:11.5px;color:var(--blue);margin-bottom:7px}
+  .li{font-size:12.5px;color:var(--muted);padding:4px 7px;border-radius:6px;line-height:1.45}
+  .li + .li{margin-top:2px}
+  .li.hot{background:var(--amber-soft);border:1px dashed var(--amber);color:#f7d9a5;cursor:pointer}
+  .li.hot:hover{background:rgba(239,159,39,.2)}
+  .zone{flex:1;border:1px solid var(--line);border-radius:9px;background:#101720;padding:9px 11px;
+        font-size:12.5px;color:var(--muted)}
+  .zone b{display:block;color:var(--text);font-weight:500;margin-bottom:2px}
+  .zone span{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .loop{margin-top:2px;text-align:center;color:var(--dim);font-size:11.5px}
+  .formula{flex:1.1;border:1px dashed var(--amber);background:var(--amber-soft);border-radius:10px;
+           padding:12px;font-family:var(--mono);font-size:12px;line-height:1.9;color:#f7d9a5}
+  .formula em{display:block;color:var(--dim);font-style:normal;font-size:11.5px}
+
+  .note{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);
+        color:var(--muted);font-size:12.5px}
+  .note b{color:var(--text);font-weight:500}
+
+  .code{max-height:430px;overflow:auto;padding:12px 0 14px}
+  .cl{display:flex;font-family:var(--mono);font-size:12px;line-height:1.75;white-space:pre}
+  .cl:hover{background:rgba(255,255,255,.025)}
+  .ln{flex:none;width:46px;text-align:right;padding-right:12px;color:#3f4b5a;user-select:none;font-size:11px}
+  .cd{color:#c8d3de;padding-right:16px}
+  .kw{color:#c792ea;font-style:normal}
+  .fn{color:#82aaff;font-style:normal}
+  .nu{color:#f78c6c;font-style:normal}
+  .st{color:#c3e88d;font-style:normal}
+  .cm{color:#55646f;font-style:normal}
+
+  footer{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  footer button{
+    font:inherit;font-size:13px;color:var(--text);background:var(--panel);
+    border:1px solid var(--line);border-radius:9px;padding:8px 15px;cursor:pointer;transition:.18s
+  }
+  footer button:hover:not(:disabled){border-color:#3b4653;background:#182130}
+  footer button:disabled{opacity:.35;cursor:not-allowed}
+  footer .hint{color:var(--dim);font-size:12px;margin-left:auto}
+  kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;
+      border-radius:5px;padding:1px 5px;color:var(--muted);background:#101720}
+  @media(max-width:880px){
+    .grid{grid-template-columns:1fr}
+    .stage{min-height:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>大鱼吃小鱼 · 分层缩放图 <em>996 行 → 一个算式</em></h1>
+      <p class="sub">同一份代码，五层视野。点琥珀色虚线框，继续往里缩。</p>
+    </div>
+    <div class="track" id="track"></div>
+  </header>
+
+  <nav id="nav"></nav>
+
+  <div class="grid">
+    <section class="card">
+      <div class="hd"><b id="stageTitle">这一层的结构</b><span id="stageMeta"></span></div>
+      <div class="stage" id="stage"></div>
+    </section>
+
+    <section class="card">
+      <div class="hd"><b id="codeTitle">对应的代码</b><span id="codeMeta"></span></div>
+      <div class="code" id="code"></div>
+    </section>
+  </div>
+
+  <footer>
+    <button id="prev">← 缩出来一层</button>
+    <button id="next">缩进去一层 →</button>
+    <span class="hint">键盘 <kbd>←</kbd> <kbd>→</kbd> 或 <kbd>0</kbd>–<kbd>4</kbd> 直接跳层</span>
+  </footer>
+</div>
+
+<script>
+const KW = new Set("if else for while return static void int float char const continue break typedef struct DWORD WORD HANDLE ULONGLONG size_t".split(" "));
+
+const LV = [
+{
+  tag:"L0", name:"整份程序", fn:"main()", meta:"main.c · 996 行",
+  map:`
+    <div class="row">
+      <div class="chip">初始化<span>console_init</span></div>
+      <div class="chip">取窗口尺寸<span>screen_sync</span></div>
+      <div class="chip">重置游戏<span>game_reset</span></div>
+      <div class="chip hot" data-zoom>主循环<span>game_loop</span></div>
+      <div class="chip">还原现场<span>console_restore</span></div>
+    </div>
+    <div class="row">
+      <div class="zone"><b>逻辑区</b><span>update / check_collision / fish_spawn</span></div>
+      <div class="zone"><b>绘制区</b><span>render / sprite_build / draw_*</span></div>
+    </div>`,
+  note:"<b>L0 的看法：</b>996 行里只有 main() 这 11 行是必经之路，其余 30 多个函数都是它间接调用的零件。先认清“谁被谁调”，再钻细节。",
+  code:[
+    ["985","int main(void)"],
+    ["986","{"],
+    ["987","    srand((unsigned)time(NULL));"],
+    ["988",""],
+    ["989","    console_init();"],
+    ["990","    screen_sync();        /* 先拿到窗口尺寸，再初始化鱼的位置 */"],
+    ["991","    game_reset();"],
+    ["992","    game_loop();"],
+    ["993","    console_restore();"],
+    ["994",""],
+    ["995","    return 0;"],
+    ["996","}"]
+  ]
+},
+{
+  tag:"L1", name:"一次循环", fn:"game_loop()", meta:"950-983 行 · 34 行",
+  map:`
+    <div class="row">
+      <div class="chip">对齐窗口<span>screen_sync</span></div>
+      <div class="chip">读按键<span>handle_input</span></div>
+      <div class="chip hot" data-zoom>推逻辑<span>update()</span></div>
+      <div class="chip hot" data-zoom>画一帧<span>render()</span></div>
+      <div class="chip">让出 CPU<span>Sleep(10)</span></div>
+    </div>
+    <div class="loop">画完立刻回到开头 · 时间攒够 50ms 才推一帧 · 一秒 20 圈</div>`,
+  note:"<b>L1 的看法：</b>一次循环 = 一次“呼吸”。输入、逻辑、绘制三件事每圈各做一次，顺序不能换：先知道窗口多大，才能读键时换算坐标，才能画出正确的一屏。",
+  code:[
+    ["950","static void game_loop(void)"],
+    ["951","{"],
+    ["952","    ULONGLONG last = GetTickCount64();"],
+    ["953","    ULONGLONG acc  = 0;"],
+    ["954","    int need_first_render = 1;"],
+    ["955",""],
+    ["956","    while (g_running) {"],
+    ["957","        ULONGLONG now;"],
+    ["958","        int ticked = 0;"],
+    ["959",""],
+    ["960","        screen_sync();"],
+    ["961","        handle_input();"],
+    ["962",""],
+    ["963","        /* 固定步长推进逻辑，保证不同性能的机器上鱼游得一样快 */"],
+    ["964","        now  = GetTickCount64();"],
+    ["965","        acc += now - last;"],
+    ["966","        last = now;"],
+    ["967","        if (acc > 250) acc = 250;                /* 卡顿后不要一次性补太多帧 */"],
+    ["968",""],
+    ["969","        while (acc >= TICK_MS) {"],
+    ["970","            acc -= TICK_MS;"],
+    ["971","            update();"],
+    ["972","            ticked = 1;"],
+    ["973","        }"],
+    ["974",""],
+    ["975","        if (ticked || g_dirty || need_first_render) {"],
+    ["976","            render();"],
+    ["977","            g_dirty = 0;"],
+    ["978","            need_first_render = 0;"],
+    ["979","        }"],
+    ["980",""],
+    ["981","        Sleep(10);                               /* 让出 CPU，同时保证按键响应及时 */"],
+    ["982","    }"],
+    ["983","}"]
+  ]
+},
+{
+  tag:"L2", name:"一帧的两半", fn:"update() + render()", meta:"458-508 / 820-860 行",
+  map:`
+    <div class="row">
+      <div class="col">
+        <div class="colhead">update() · 只改内存</div>
+        <div class="li">effects_update()</div>
+        <div class="li">8 条鱼：移动 / 掉头 / 漂移</div>
+        <div class="li hot" data-zoom>check_collision()</div>
+      </div>
+      <div class="col">
+        <div class="colhead">render() · 只改屏幕</div>
+        <div class="li">边框 · 鱼 · 气泡 · 火花</div>
+        <div class="li">HUD / 提示 / 暂停框</div>
+        <div class="li">screen_flush()</div>
+      </div>
+    </div>`,
+  note:"<b>L2 的看法：</b>这两半互相不认识：update 把 x、size、score 这些数字改掉，render 再把数字翻译成字符。所以调平衡（鱼速、得分）只改 update，调颜色造型只碰 render。",
+  code:[
+    ["458","static void update(void)"],
+    ["459","{"],
+    ["460","    int i;"],
+    ["461",""],
+    ["462","    if (g_paused || g_gameover) return;"],
+    ["463","    if (g_fw < 10 || g_fh < 4)  return;    /* 窗口太小，先不跑逻辑 */"],
+    ["464",""],
+    ["465","    effects_update();                      /* 气泡上浮、特效推进、尾巴摆动计时 */"],
+    ["466",""],
+    ["467","    for (i = 0; i < MAX_FISH; i++) {"],
+    ["…","        …（每条鱼：speed 节流 → 左右游、撞墙掉头 → 偶尔上下漂一格）"],
+    ["…","    }"],
+    ["507","    check_collision();"],
+    ["508","}"],
+    ["",""],
+    ["820","static void render(void)"],
+    ["821","{"],
+    ["822","    int i;"],
+    ["823",""],
+    ["824","    screen_sync();"],
+    ["825","    if (!g_buf) return;"],
+    ["…","    …（清屏；窗口太小就只提示一行字）"],
+    ["840","    /* 3. 场景：鱼在最底层，气泡和特效浮在上面 */"],
+    ["841","    draw_border();"],
+    ["842","    draw_hud();"],
+    ["843","    draw_hint();"],
+    ["844",""],
+    ["845","    for (i = 0; i < MAX_FISH; i++) {"],
+    ["846","        if (!g_fish[i].alive) continue;"],
+    ["847","        draw_sprite(g_fish[i].x, g_fish[i].y, g_fish[i].size, g_fish[i].kind, g_fish[i].dir,"],
+    ["848","                    fish_color(g_fish[i].size));"],
+    ["849","    }"],
+    ["850","    draw_sprite(g_player.x, g_player.y, g_player.size, KIND_PLAYER, g_player.dir, C_PLAYER);"],
+    ["…","    …（bubbles_draw / sparks_draw）"],
+    ["855","    /* 4. 浮层（盖在场景上面） */"],
+    ["856","    if (g_gameover)      draw_over_box();"],
+    ["857","    else if (g_paused)   draw_pause_box();"],
+    ["858",""],
+    ["859","    screen_flush();"],
+    ["860","}"]
+  ]
+},
+{
+  tag:"L3", name:"一次碰撞判断", fn:"check_collision()", meta:"425-455 行 · 31 行",
+  map:`
+    <div class="row">
+      <div class="chip sm">8 条鱼逐个</div><div class="arrow">›</div>
+      <div class="chip sm hot" data-zoom>取两边宽高</div><div class="arrow">›</div>
+      <div class="chip sm">矩形相交？</div><div class="arrow">›</div>
+      <div class="chip sm">它比我小？</div>
+    </div>
+    <div class="row">
+      <div class="chip sm yes">是 → 吃掉：+size×10 分，size+1</div>
+      <div class="chip sm no">否 → g_gameover = 1</div>
+    </div>`,
+  note:"<b>L3 的看法：</b>“吃没吃到”不是像素级判断，只有两条：矩形相交（rect_hit，4 次比较）、体型比较（1 次）。整段代码只有 31 行，看完就能自己改规则。",
+  code:[
+    ["425","static void check_collision(void)"],
+    ["426","{"],
+    ["427","    int i;"],
+    ["428",""],
+    ["429","    for (i = 0; i < MAX_FISH; i++) {"],
+    ["430","        Fish *f = &g_fish[i];"],
+    ["431","        int fx0, fy0, fx1, fy1, px0, py0, px1, py1;"],
+    ["432",""],
+    ["433","        if (!f->alive) continue;"],
+    ["434",""],
+    ["435","        sprite_box(f->x, f->y, f->size, f->kind, &fx0, &fy0, &fx1, &fy1);"],
+    ["436","        sprite_box(g_player.x, g_player.y, g_player.size, KIND_PLAYER, &px0, &py0, &px1, &py1);"],
+    ["437","        if (!rect_hit(fx0, fy0, fx1, fy1, px0, py0, px1, py1)) continue;"],
+    ["438",""],
+    ["439","        if (f->size < g_player.size) {"],
+    ["440","            /* 吃掉：原地炸开小点，然后加分 + 长大，再换一条新鱼 */"],
+    ["441","            sparks_burst(f->x, f->y);"],
+    ["442","            g_player.score += f->size * 10;"],
+    ["443","            g_player.eaten++;"],
+    ["444","            if (g_player.size < MAX_SIZE) g_player.size++;"],
+    ["445","            clamp_body(&g_player.x, &g_player.y, g_player.size, KIND_PLAYER);"],
+    ["446","            fish_spawn(f);"],
+    ["447","            g_dirty = 1;"],
+    ["448","        } else {"],
+    ["449","            /* 体型 >= 自己的鱼都吃不动，撞上就结束 */"],
+    ["450","            g_gameover = 1;"],
+    ["451","            g_dirty    = 1;"],
+    ["452","            return;"],
+    ["453","        }"],
+    ["454","    }"],
+    ["455","}"]
+  ]
+},
+{
+  tag:"L4", name:"最里面一个尺寸", fn:"fish_metrics()", meta:"192-205 行 · 14 行",
+  map:`
+    <div class="row">
+      <div class="formula">
+        fish_metrics(size, kind)<br>
+        → w 字宽, h 行数<br>
+        <em>w = size + 4 + 档位（1 / 3 / 5 行）</em>
+      </div>
+      <div class="col">
+        <div class="li">sprite_build() 照它画</div>
+        <div class="li">sprite_box() 拿它算矩形</div>
+        <div class="li">clamp_body() 用它夹边界</div>
+      </div>
+    </div>`,
+  note:"<b>L4 的看法：</b>再往里就没有了。整个过程收敛到一个整数比较：size 决定 w/h，w/h 同时决定“画多大、撞不撞、能不能出界”。改游戏难度的最短路径就在这里。",
+  code:[
+    ["192","static void fish_metrics(int size, int kind, int *w, int *h)"],
+    ["193","{"],
+    ["194","    int t, width;"],
+    ["195",""],
+    ["196","    (void)kind;                             /* 宽度只看体型，品种只改花纹 */"],
+    ["197","    if (size < 1) size = 1;"],
+    ["198","    t = fish_tier(size);"],
+    ["199",""],
+    ["200","    width = size + 4 + t;                   /* 尾巴 + 身体 + 眼睛 + 嘴 (+ 大鱼的轮廓) */"],
+    ["201","    if (width > SPRITE_MAX_W) width = SPRITE_MAX_W;"],
+    ["202",""],
+    ["203","    *w = width;"],
+    ["204","    *h = (t == 0) ? 1 : (t == 1 ? 3 : 5);"],
+    ["205","}"]
+  ]
+}
+];
+
+const $ = id => document.getElementById(id);
+const nav = $("nav"), stage = $("stage"), codeEl = $("code"), track = $("track");
+let cur = 0;
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function hl(t){
+  return esc(t).replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|(L?'(?:[^'\\]|\\.)*')|(\b\d+\b)|([A-Za-z_]\w*)/g,
+    function(m, cm, st, nu, wd, off, whole){
+      if(cm) return '<i class="cm">'+m+'</i>';
+      if(st) return '<i class="st">'+m+'</i>';
+      if(nu) return '<i class="nu">'+m+'</i>';
+      if(wd){
+        if(KW.has(wd)) return '<i class="kw">'+m+'</i>';
+        if(whole.charAt(off+m.length) === "(") return '<i class="fn">'+m+'</i>';
+        return m;
+      }
+      return m;
+    });
+}
+
+nav.innerHTML = LV.map((d,i) =>
+  '<button data-i="'+i+'"><b>'+d.tag+'</b>'+d.name+'</button>').join("");
+
+track.innerHTML = LV.map(()=>"<i></i>").join("") +
+  '<span id="depth"></span>';
+
+function show(i){
+  cur = Math.max(0, Math.min(LV.length-1, i));
+  const d = LV[cur];
+
+  stage.innerHTML = '<div class="zin" style="display:flex;flex-direction:column;height:100%;justify-content:space-between">'
+    + d.map + '<p class="note">' + d.note + '</p></div>';
+
+  codeEl.innerHTML = d.code.map(function(r){
+    const n = r[0] === "…" ? "⋮" : r[0];
+    const body = r[1] ? hl(r[1]) : "&nbsp;";
+    return '<div class="cl"><span class="ln">'+n+'</span><span class="cd">'+body+'</span></div>';
+  }).join("");
+  codeEl.scrollTop = 0;
+
+  $("stageTitle").textContent = d.tag + " · " + d.name;
+  $("stageMeta").textContent = d.fn;
+  $("codeTitle").textContent = "对应的代码";
+  $("codeMeta").textContent = d.meta;
+
+  Array.from(nav.children).forEach((b,k)=>b.classList.toggle("on", k===cur));
+  Array.from(track.querySelectorAll("i")).forEach((s,k)=>s.classList.toggle("on", k<=cur));
+  $("depth").textContent = "第 " + (cur+1) + " / " + LV.length + " 层";
+  $("prev").disabled = cur===0;
+  $("next").disabled = cur===LV.length-1;
+}
+
+nav.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(b) show(+b.dataset.i);
+});
+window.addEventListener("hashchange", ()=>{
+  const h = parseInt(location.hash.slice(1),10);
+  if(Number.isInteger(h)) show(h);
+});
+stage.addEventListener("click", e=>{
+  if(e.target.closest("[data-zoom]")) show(cur+1);
+});
+$("prev").addEventListener("click", ()=>show(cur-1));
+$("next").addEventListener("click", ()=>show(cur+1));
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ show(cur+1); e.preventDefault(); }
+  else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ show(cur-1); e.preventDefault(); }
+  else if(/^[0-4]$/.test(e.key)) show(+e.key);
+});
+
+const startHash = parseInt(location.hash.slice(1),10);
+show(Number.isInteger(startHash) ? startHash : 0);
+</script>
+</body>
+</html>

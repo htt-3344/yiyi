@@ -1,0 +1,40 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build (MinGW gcc)",
+            "type": "shell",
+            "command": "gcc",
+            "args": [
+                "-std=c11",
+                "-O2",
+                "-Wall",
+                "-Wextra",
+                "-finput-charset=UTF-8",
+                "-fexec-charset=UTF-8",
+                "main.c",
+                "-o",
+                "fish.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Build (MSVC cl)",
+            "type": "shell",
+            "command": "cl",
+            "args": [
+                "/nologo",
+                "/utf-8",
+                "/W3",
+                "/O2",
+                "main.c",
+                "/Fe:fish.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": ["$msCompile"]
+        }
+    ]
+}
